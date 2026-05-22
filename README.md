@@ -1,15 +1,15 @@
 # More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries
 
-This repository contains the data analysis pipeline and replication code for the study examining the political polarization of caregiver vaccine confidence and MMR uptake across 21 countries. This research is conducted as part of the **Immunisation Metrics and Monitoring Studies (IMMS)** and coordinated by the Vaccine Confidence Project (VCP) team. The corresponding manuscript is prepared for submission to the *American Journal of Public Health (AJPH)*.
+This repository contains the data analysis pipeline and replication code for the study examining the political polarization of caregiver vaccine confidence and MMR uptake across 21 countries. This research is conducted as part of the **Immunisation Metrics and Monitoring Studies (IMMS)** and coordinated by the Vaccine Confidence Project (VCP) team. The corresponding manuscript is prepared for submission to the *XXX (XXX)*.
 
 ---
 
-## 📝 Manuscript information
+## Manuscript information
 
 ### **Title**
 **More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries**
 
-### Citation: 
+### Citation: > Choi, Y., Fox, A., Larson, H. J., & de Figueiredo, A. (forthcoming). *More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries*.
 
 ### **Authors & Affiliations**
 * **Yongjin Choi** $^1$
