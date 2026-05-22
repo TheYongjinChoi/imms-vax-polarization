@@ -1,0 +1,34 @@
+ctryTxt,ctryAbb,regionTxt,ageBCG,agePolio,ageDTP,ageMMR,ageHPV_F,ageHPV_M
+Brazil,BRA,,0,2,2,15,14,14
+Canada,CAN,Ontario,999,999,2,15,10,10
+Canada,CAN,Quebec,999,999,2,15,9,9
+Canada,CAN,British Columbia,999,999,2,15,12,12
+Canada,CAN,Alberta,999,999,2,15,12,12
+Canada,CAN,Manitoba,999,999,2,15,12,12
+Canada,CAN,Saskatchewan,999,999,2,15,12,12
+Canada,CAN,Atlantic Provinces,999,999,2,15,12,12
+Canada,CAN,Northern Territories,999,999,2,15,13,13
+Chad,TCD,,0,0,2,12,999,999
+DR Congo,COD,,0,0,2,12,999,999
+Egypt,EGY,,0,0,2,15,999,999
+Ethiopia,ETH,,0,0,2,999,9,999
+Finland,FIN,,999,999,3,15,12,12
+France,FRA,,999,999,2,15,14,14
+Ghana,GHA,,0,0,2,12,999,999
+India,IND,,0,0,2,12,999,999
+Indonesia,IDN,,1,1,2,12,12,999
+Japan,JPN,,8,999,3,24,13,999
+Kenya,KEN,,0,0,2,12,14,999
+Mexico,MEX,,0,999,2,15,13,999
+Netherlands,NLD,,999,999,3,16,10,10
+Nigeria,NGA,,0,0,2,12,9,999
+Pakistan,PAK,,0,0,2,12,999,999
+Philippines,PHL,,0,2,2,12,14,999
+Romania,ROU,,0,999,2,15,18,999
+Senegal,SEN,,0,0,2,12,9,999
+South Africa,ZAF,,0,0,2,9,9,999
+Republic of Korea,KOR,,1,2,2,15,12,12
+South Sudan,SSD,,0,2,2,12,999,999
+T?rkiye,TUR,,2,6,2,15,999,999
+UK,GBR,,1,999,2,15,13,13
+USA,USA,,999,2,2,15,12,12

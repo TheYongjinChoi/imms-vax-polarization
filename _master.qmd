@@ -1,0 +1,1121 @@
+---
+title: "Code for \"More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries\""
+author: "Yongjin Choi (LSHTM, Yongjin.Choi@lshtm.ac.uk)"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    theme: paper
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# 1. Basic Settings
+
+This section (1) loads packages and (2) sets shared style objects
+via `00_initial.R`. Path variables are defined locally here.
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+
+source("00_initial.R")
+
+# Paths (edit per machine)
+outputs <- "outputs_politics/"
+# mydt  <- "C:/Dropbox/02_Data/VCP_Data/"
+# Sys.setenv(PATH = paste0("C:/.../orca_app;", Sys.getenv("PATH")))
+```
+
+[Back to top](#top)
+
+
+# 2. Data preparation {.tabset}
+
+## IMMS
+
+  * Input:
+    * IMMS Data Weighted 190126.sav - Raw data
+    * `vaxAgeReq_new.csv` - Country-specific immunization schedules
+  * Output:
+    * `df.imms` - Primary study data
+    * `missing_pct`: eSupplement 2. Missing records by country
+
+```{r}
+source("01_data_prep.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+## Imputation
+
+Missing values in the study sample are handled using multiple imputation (10 imputations, 30 iterations). Imputation is run separately for each country to account for country-specific variable distributions. Ordinal variables are imputed using proportional-odds logistic regression (`polr`), binary variables using logistic regression (`logreg`), nominal variables using polytomous regression (`polyreg`), and continuous variables using predictive mean matching (`pmm`). Vaccination status is included as a predictor but is not itself imputed, as missing values reflect ineligibility rather than non-response.
+
+As a result, two imputed datasets are produced: one for VCI analyses (`df_vci_impute.dta`) and another for MMR-eligible children (`df_mmr_impute.dta`).
+
+  * Output:
+    * `df.vci.impute` (`df_vci_impute.dta`) - Imputed data frame for the VCI analysis
+    * `df.mmr.impute` (`df_mmr_impute.dta`) - Imputed data frame for the MMR analysis
+
+```{r}
+source("02_imputation.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+# 3. Data Review
+
+## Table 1. Descriptive statistics
+
+Table 1 summarises sample characteristics by country, including mean VCI and MMR vaccination rate and by political orientation group (progressive, moderate, conservative; libertarian, moderate, authoritarian), and sociodemographics. Both unweighted and survey-weighted versions are produced and exported to Word.
+
+  * Input: `df.vci.impute`, `df.mmr.impute`
+  * Output:
+    * Table1_weighted.docx
+    * Table1_unweighted.docx
+
+```{r}
+source("03_descriptive.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+## eSupp 5. Benckmark test
+
+This section validates the IMMS political orientation measures against the World Values Survey (Wave 7) for overlapping countries. Both datasets are imputed using pooled imputation procedures with country as a predictor variable. In regression, stabilized inverse probability weights (SIPW) are applied to adjust for differences in country sample sizes. For each political dimension, we compare (1) the distribution of the raw scale and (2) the sociodemographic predictors of political orientation via logistic regression. Analyses are conducted separately for the progressive–conservative and libertarian–authoritarian dimensions.
+
+  * Input: `WVS_Cross-National_Wave_7_Stata_v5_0.dta`, `df.imms`
+  * Output:
+    * `df_imp_supIMMS.dta` - Imputed IMMS benchmark sample
+    * `df_imp_supWVS.dta` - Imputed WVS benchmark sample
+    * `eSupp_Benchmark_desc.docx` - Descriptive statistics table (IMMS vs WVS)
+    * `eSupp_Benchmark1_reg.jpg` - Coefficient plot: predictors of conservatism
+    * `eSupp_Benchmark1_dist.jpg` - Distribution comparison: progressive–conservative scale
+    * `eSupp_Benchmark2_reg.jpg` - Coefficient plot: predictors of authoritarianism
+    * `eSupp_Benchmark2_dist.jpg` - Distribution comparison: libertarian–authoritarian scale
+
+```{r}
+source("04_benchmark.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+# 4. Estimation
+
+## VCI
+
+This is a section for Figure 2. Country-specific linear regression models with subnational fixed effects and clustered standard errors estimate the association between political orientation and the Vaccine Confidence Index. Statistically significant estimates are bolded with 95% confidence intervals.
+
+  * Output: `Fig_VCI.svg` — Coefficient plot grid across 21 countries for Figure 2
+
+```{r}
+source("05_reg_vci.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+## MMR
+
+This is a section for Figure 2. Country-specific logistic regression models estimate the association between olitical orientation and MMR vaccination among eligible children, using cluster-robust standard errors at the subnational level. Coefficients are exponentiated and displayed as odds ratios on a log scale.
+
+  * Output: `Fig_MMR.svg` — Coefficient plot grid across 21 countries for Figure 3
+
+```{r}
+source("06_reg_mmr.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+## VCI kernel density
+
+Country-specific linear regression models (with subnational fixed effects and clustered standard errors) estimate the association between political orientation and the Vaccine Confidence Index. For each country, kernel density distributions of VCI scores are plotted separately for each political orientation group, and regression coefficients are displayed as a strip below each density panel.
+
+  * Output: `Fig_Density.svg` — kernel density + coefficient panels for all 21 countries
+
+```{r}
+source("07_benchmark.R")
+```
+
+[Back to top](#top)
+</br>
+
+
+# 5. DML robustness check
+
+## Fig 5. DML
+
+## Correlation
+
+```{r}
+spearman_res <- cor.test(
+  dat$poSocial6,
+  dat$poRight6,
+  method = "spearman"
+)
+
+spearman_res
+
+df_plot <- df.imms |>
+  filter(!is.na(poSocial6), !is.na(poRight6)) |>
+  count(poSocial6, poRight6) |>
+  group_by(poSocial6) |> # 행 기준 비율
+  mutate(p_row = n / sum(n)) |>
+  ungroup()
+
+ggplot(
+  df_plot,
+  aes(x = factor(poRight6), y = factor(poSocial6), fill = p_row)
+) +
+  geom_tile(color = "white", linewidth = 0.3) +
+  geom_text(aes(label = n), size = 3) +
+  scale_fill_continuous(labels = percent_format(accuracy = 1)) +
+  labs(
+    x = "poRight6 (1–6)",
+    y = "poSocial6 (1–6)",
+    fill = "Row % (within poSocial6)",
+    title = "poSocial6 × poRight6 (row percentages; cell counts shown)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+
+### Helpers
+
+```{r}
+# ══════════════════════════════════════════════════════════════
+# 1. Helper
+# ══════════════════════════════════════════════════════════════
+
+# ── 섹션 구분 행 삽입 헬퍼 ────────────────────────────────────
+insert_after <- function(df, after_term, label) {
+  idx <- max(which(df$term == after_term))
+  new_row <- data.frame(
+    term = "",
+    Label = label,
+    estimate = 100,
+    se = NA,
+    `z value` = NA,
+    pValue = 100,
+    check.names = FALSE
+  )
+  bind_rows(df[1:idx, ], new_row, df[(idx + 1):nrow(df), ])
+}
+
+insert_before <- function(df, before_term, label) {
+  idx <- min(which(df$term == before_term))
+  new_row <- data.frame(
+    term = "",
+    Label = label,
+    estimate = 100,
+    se = NA,
+    `z value` = NA,
+    pValue = 100,
+    check.names = FALSE
+  )
+  bind_rows(df[1:(idx - 1), ], new_row, df[idx:nrow(df), ])
+}
+
+# ── sig/label 재계산 헬퍼 ─────────────────────────────────────
+add_sig_label <- function(df) {
+  df %>%
+    mutate(
+      sig = case_when(
+        pValue < 0.001 ~ "***",
+        pValue < 0.01 ~ "**",
+        pValue < 0.05 ~ "*",
+        TRUE ~ ""
+      ),
+      pad = case_when(
+        abs(estimate - conf_low) > 0.07 ~ "         ",
+        abs(estimate - conf_low) > 0.05 ~ "      ",
+        abs(estimate - conf_low) > 0.03 ~ "    ",
+        TRUE ~ "  "
+      ),
+      label_text = ifelse(
+        sig != "" & !is.na(estimate) & estimate != 0,
+        paste0(pad, format(round(estimate, 3), nsmall = 3), sig),
+        ""
+      )
+    )
+}
+
+# ── DML 결과 주입 헬퍼 ────────────────────────────────────────
+get_row <- function(df, term_name) which(df$term == term_name)
+
+inject_dml <- function(
+  coef_df,
+  dml_tmp,
+  col_est,
+  col_pval,
+  col_low,
+  col_high,
+  col_sig
+) {
+  dvar_map <- list(
+    "info" = 1,
+    "trGovComm" = 2,
+    "trHCP" = 3,
+    "normFam" = 4,
+    "normRel" = 5,
+    "factor(expSatis)1" = 6,
+    "factor(expSatis)2" = 7
+  )
+  for (term_name in names(dvar_map)) {
+    dml_row <- dvar_map[[term_name]]
+    df_row <- get_row(coef_df, term_name)
+    if (length(df_row) == 0 || nrow(dml_tmp) < dml_row) {
+      next
+    }
+
+    coef_df[df_row, "estimate"] <- dml_tmp[dml_row, col_est]
+    coef_df[df_row, "pValue"] <- dml_tmp[dml_row, col_pval]
+    coef_df[df_row, "conf_low"] <- dml_tmp[dml_row, col_low]
+    coef_df[df_row, "conf_high"] <- dml_tmp[dml_row, col_high]
+    coef_df[df_row, "sig"] <- dml_tmp[dml_row, col_sig]
+  }
+  coef_df
+}
+
+# ══════════════════════════════════════════════════════════════
+# 2. DML functions
+# ══════════════════════════════════════════════════════════════
+
+# ── 데이터 전처리 ─────────────────────────────────────────────
+prep_data <- function(df, y, d, x_cols) {
+  df %>%
+    select(all_of(c(y, d, x_cols, "COUNTRY"))) %>%
+    drop_na() %>%
+    mutate(
+      across(-all_of(c(y, d, "COUNTRY")), as.numeric),
+      across(
+        all_of(c(y, d)),
+        ~ {
+          v <- as.integer(as.numeric(.))
+          if_else(v %in% c(0L, 1L), v, NA_integer_)
+        }
+      )
+    ) %>%
+    drop_na()
+}
+
+# ── 튜닝된 Learner 정의 ───────────────────────────────────────
+make_learners <- function(data, y_col, x_cols) {
+  # 튜닝용 태스크 생성
+  dt_tune <- copy(data)
+  dt_tune[[y_col]] <- factor(dt_tune[[y_col]], levels = c(0, 1))
+
+  tune_task <- as_task_classif(
+    dt_tune[, c(x_cols, y_col), with = FALSE],
+    target = y_col,
+    positive = "1"
+  )
+
+  # ── RF 튜닝 ────────────────────────────────────────────────
+  rf_base <- lrn("classif.ranger", min.node.size = 10, predict_type = "prob")
+
+  rf_base$param_set$values <- list(
+    num.trees = to_tune(c(200, 500, 1000)),
+    max.depth = to_tune(c(3, 6, 9)),
+    min.node.size = 10
+  )
+
+  rf_tuner <- tune(
+    tuner = tnr("grid_search"),
+    task = tune_task,
+    learner = rf_base,
+    resampling = rsmp("cv", folds = 3),
+    measure = msr("classif.logloss"),
+    term_evals = 9
+  )
+
+  best_rf <- rf_tuner$result_learner_param_vals
+  cat(
+    "  Best RF  → num.trees:",
+    best_rf$num.trees,
+    "| max.depth:",
+    best_rf$max.depth,
+    "\n"
+  )
+
+  rf_final <- lrn(
+    "classif.ranger",
+    num.trees = best_rf$num.trees,
+    max.depth = best_rf$max.depth,
+    min.node.size = 10,
+    predict_type = "prob"
+  )
+
+  # ── XGBoost 튜닝 ───────────────────────────────────────────
+  xgb_base <- lrn(
+    "classif.xgboost",
+    eta = 0.1,
+    subsample = 0.8,
+    colsample_bytree = 0.8,
+    predict_type = "prob"
+  )
+
+  xgb_search_space <- ps(
+    nrounds = p_dbl(lower = 100, upper = 500),
+    max_depth = p_int(lower = 3, upper = 9)
+  )
+
+  xgb_tuner <- tune(
+    tuner = tnr("grid_search", resolution = 3),
+    task = tune_task,
+    learner = xgb_base,
+    resampling = rsmp("cv", folds = 3),
+    measure = msr("classif.logloss"),
+    search_space = xgb_search_space,
+    term_evals = 9
+  )
+
+  best_xgb <- xgb_tuner$result_learner_param_vals
+  cat(
+    "  Best XGB → nrounds:",
+    best_xgb$nrounds,
+    "| max_depth:",
+    best_xgb$max_depth,
+    "\n"
+  )
+
+  xgb_final <- lrn(
+    "classif.xgboost",
+    nrounds = as.integer(best_xgb$nrounds),
+    max_depth = as.integer(best_xgb$max_depth),
+    eta = 0.1,
+    subsample = 0.8,
+    colsample_bytree = 0.8,
+    predict_type = "prob"
+  )
+
+  list(
+    lasso = lrn("classif.cv_glmnet", alpha = 1, predict_type = "prob"),
+    rf = rf_final,
+    xgb = xgb_final
+  )
+}
+```
+
+```{r}
+labels <- c(
+  " Independent",
+  "Right",
+  "  Independent",
+  "Authoritarian",
+
+  "<b>Female</b> (Ref. Other) ",
+  "<b>Secondary edu+</b> <br>(Ref. <Secondary) ",
+  "<b>Basic goods+</b> <br>(Ref. ≤Basic goods) ",
+  "<b>Employed</b> <br>(Ref. Unemployed) ",
+
+  #"Gov. communication ", "Health professionals ",
+
+  #"<Once a month", "Once a month", "Once a week", "Every day",
+
+  "35-44 ",
+  "45+ ",
+  "Peri-urban ",
+  "Rural "
+)
+```
+
+```{r}
+yVars <- c("vci")
+xVars <- c(
+  "factor(poRight3)",
+  "factor(poAuth3)",
+  "female",
+  "edu",
+  "income",
+  "job",
+
+  #"trGovComm", "trHCP",
+
+  "factor(age)",
+  "factor(rural)"
+)
+factorVars <- c("age", "rural")
+
+labels <- c(
+  " Independent",
+  "Right",
+  "  Independent",
+  "Authoritarian",
+
+  "<b>Female</b> (Ref. Other) ",
+  "<b>Secondary edu+</b> <br>(Ref. <Secondary) ",
+  "<b>Basic goods+</b> <br>(Ref. ≤Basic goods) ",
+  "<b>Employed</b> <br>(Ref. Unemployed) ",
+
+  #"Gov. communication ", "Health professionals ",
+
+  #"<Once a month", "Once a month", "Once a week", "Every day",
+
+  "35-44 ",
+  "45+ ",
+  "Peri-urban ",
+  "Rural "
+)
+```
+
+```{r}
+tab1(df.mmr.impute$poRight3)
+df.mmr.impute <- df.mmr.impute |>
+  mutate(
+    poRight3_1 = as.integer(poRight3 == 1),
+    poRight3_2 = as.integer(poRight3 == 2),
+
+    poAuth3_1 = as.integer(poAuth3 == 1),
+    poAuth3_2 = as.integer(poAuth3 == 2),
+
+    age_f = factor(age),
+    rural_f = factor(rural)
+  ) |>
+  zap_labels()
+
+# ══════════════════════════════════════════════════════════════
+# 3. Variables
+# ══════════════════════════════════════════════════════════════
+
+yVars <- c("vxMMR")
+dVars <- c("poRight3_1", "poRight3_2", "poAuth3_1", "poAuth3_2")
+
+xVars_base <- c("female", "edu", "income", "job", "age_f", "rural_f")
+
+# 국가 수준 가중치 스케일링
+# df.imms.impute2 <- df.imms.impute2 %>%
+#   group_by(COUNTRY) %>%
+#   mutate(w_scaled = WEIGHT / mean(WEIGHT, na.rm = TRUE)) %>%
+#   ungroup()
+
+# ══════════════════════════════════════════════════════════════
+# 4. DML 메인 루프
+# ══════════════════════════════════════════════════════════════
+
+# ── 로그 레벨 설정 (루프 시작 전) ────────────────────────────
+lgr::get_logger("mlr3")$set_threshold("warn")
+lgr::get_logger("bbotk")$set_threshold("warn")
+
+# ── DML 메인 루프 ─────────────────────────────────────────────
+dml_results <- list()
+target_pairs <- c("lasso", "rf", "xgb")
+
+for (y in yVars) {
+  for (d in dVars) {
+    cat("\n[", y, "~", d, "]\n")
+    x_cols <- c(xVars_base, setdiff(dVars, d))
+    df_dml <- prep_data(df.mmr.impute, y, d, x_cols)
+
+    if (
+      length(unique(df_dml[[y]])) < 2 ||
+        length(unique(df_dml[[d]])) < 2
+    ) {
+      next
+    }
+    if (nrow(df_dml) < 50) {
+      next
+    }
+
+    dt_dml <- as.data.table(df_dml)
+
+    # ── Learner 튜닝 ─────────────────────────────────────────
+    cat("  [Tuning RF 1/2 & XGB 2/2...]\n")
+    learners <- tryCatch(
+      {
+        make_learners(data = dt_dml, y_col = y, x_cols = x_cols)
+      },
+      error = function(e) {
+        cat("  튜닝 실패 → 기본값 사용:", conditionMessage(e), "\n")
+        list(
+          lasso = lrn("classif.cv_glmnet", alpha = 1, predict_type = "prob"),
+          rf = lrn(
+            "classif.ranger",
+            num.trees = 500,
+            max.depth = 6,
+            min.node.size = 10,
+            predict_type = "prob"
+          ),
+          xgb = lrn(
+            "classif.xgboost",
+            nrounds = 200L,
+            max_depth = 6L,
+            eta = 0.1,
+            subsample = 0.8,
+            colsample_bytree = 0.8,
+            predict_type = "prob"
+          )
+        )
+      }
+    )
+
+    # ── DML 추정 ─────────────────────────────────────────────
+    for (algo in target_pairs) {
+      cat("  [", algo, "] 추정 중... ")
+
+      tryCatch(
+        {
+          dml_data <- DoubleMLClusterData$new(
+            data = dt_dml,
+            y_col = y,
+            d_cols = d,
+            x_cols = x_cols,
+            cluster_cols = "COUNTRY"
+          )
+          dml_irm <- DoubleMLIRM$new(
+            data = dml_data,
+            ml_g = learners[[algo]]$clone(),
+            ml_m = learners[[algo]]$clone(),
+            n_folds = 2,
+            n_rep = 5,
+            score = "ATE"
+          )
+          dml_irm$fit()
+
+          key <- paste(y, d, algo, sep = "_")
+          conf_int <- dml_irm$confint()
+          dml_results[[key]] <- data.frame(
+            outcome = y,
+            predictor = d,
+            learner = algo,
+            estimate = as.numeric(dml_irm$coef),
+            se = as.numeric(dml_irm$se),
+            ci_low = conf_int[1, 1], # 수정
+            ci_high = conf_int[1, 2], # 수정
+            pval = as.numeric(dml_irm$pval) # 수정
+          )
+          cat("완료 → 추정치:", round(dml_irm$coef, 4), "\n")
+        },
+        error = function(e) {
+          cat("오류:", conditionMessage(e), "\n")
+        }
+      )
+    }
+  }
+}
+
+# ══════════════════════════════════════════════════════════════
+# 5. 결과 취합
+# ══════════════════════════════════════════════════════════════
+
+dml_table <- bind_rows(dml_results) %>%
+  mutate(
+    sig = case_when(
+      pval < 0.001 ~ "***",
+      pval < 0.01 ~ "**",
+      pval < 0.05 ~ "*",
+      TRUE ~ ""
+    )
+  )
+
+dml_wide <- dml_table %>%
+  select(outcome, predictor, learner, estimate, ci_low, ci_high, pval, sig) %>%
+  tidyr::pivot_wider(
+    names_from = learner,
+    values_from = c(estimate, ci_low, ci_high, pval, sig),
+    names_glue = "{learner}_{.value}"
+  ) %>%
+  select(
+    outcome,
+    predictor,
+    starts_with("lasso_"),
+    starts_with("rf_"),
+    starts_with("xgb_")
+  )
+
+print(dml_wide)
+```
+
+
+```{r}
+# ══════════════════════════════════════════════════════════════
+# 6. 플롯 생성
+# ══════════════════════════════════════════════════════════════
+
+n_cluster <- length(unique(df.imms.impute2$COUNTRY))
+crit <- qt(0.975, df = n_cluster - 1)
+
+xVars <- c(
+  "female",
+  "edu",
+  "income",
+  "job",
+  "expContact",
+  "info",
+  "factor(youngestChd_m)",
+  "factor(expSatis)",
+  "trGovComm",
+  "trHCP",
+  "trInternet",
+  "normFam",
+  "normRel",
+  "normCom",
+  "factor(age)",
+  "factor(rural)"
+)
+
+labels <- c(
+  "<b>Female</b> (Ref. Other) ",
+  "<b>Secondary edu+</b> <br>(Ref. <Secondary) ",
+  "<b>Basic goods+</b> <br>(Ref. ≤Basic goods) ",
+  "<b>Employed</b> <br>(Ref. Unemployed) ",
+  "<b>Receiving reminders</b> <br>(Ref. Not receiving) ",
+  "<b>Enough information</b> <br>(Ref. Not enough) ",
+  "13-24 ",
+  "25-36 ",
+  "37-48 ",
+  "49+ ",
+  "Moderately ",
+  "Not at all/little ",
+  "Gov. communication ",
+  "Health professionals ",
+  "Internet sources",
+  "Family/friends ",
+  "Religious leader ",
+  "Community leader ",
+  "35-44 ",
+  "45+ ",
+  "Peri-urban ",
+  "Rural "
+)
+
+rhs <- paste(xVars, collapse = " + ")
+offset <- 0.7 # 네 점 간격
+
+dVars_plot <- c(
+  "info",
+  "trGovComm",
+  "trHCP",
+  "normFam",
+  "normRel",
+  "factor(expSatis)1",
+  "factor(expSatis)2"
+)
+
+for (i in 1:5) {
+  # ── LPM ──────────────────────────────────────────────────
+  m_lpm <- lm(
+    as.formula(paste(yVars[i], "~", rhs, "+ factor(COUNTRY)")),
+    data = df.imms.impute2,
+    weights = w_scaled
+  )
+  vc_lpm <- vcovCL(m_lpm, cluster = df.imms.impute2$COUNTRY)
+  ct_lpm <- coeftest(m_lpm, vcov. = vc_lpm)
+
+  coef_df <- as.data.frame(unclass(ct_lpm)) %>%
+    tibble::rownames_to_column("term") %>%
+    rename(estimate = Estimate, se = `Std. Error`, pValue = `Pr(>|t|)`) %>%
+    filter(!grepl("^factor\\(COUNTRY\\)", term), term != "(Intercept)") %>%
+    mutate(Label = labels) %>%
+    select(term, Label, estimate, se, `t value`, pValue)
+
+  # ── 섹션 구분 행 삽입 ──────────────────────────────────
+  coef_df <- coef_df %>%
+    insert_after("female", " ") %>%
+    insert_after("edu", "  ") %>%
+    insert_after("income", "   ") %>%
+    insert_after("job", "    ") %>%
+    insert_after("expContact", "     ") %>%
+    insert_after("info", "      ") %>%
+    insert_after("info", "<b>Child age in months</b> <br>(Ref. 0-12) ") %>%
+    insert_after("info", "       ") %>%
+    insert_after("info", "        ") %>%
+    insert_after("factor(youngestChd_m)4", "         ") %>%
+    insert_after(
+      "factor(youngestChd_m)4",
+      "<b>Vaccination experience</b> <br>(Ref. Very satisfied) "
+    ) %>%
+    insert_after("factor(youngestChd_m)4", "          ") %>%
+    insert_after("factor(expSatis)1", "           ") %>%
+    insert_after("factor(expSatis)2", "<b>Trust</b>") %>%
+    insert_after("factor(expSatis)2", "            ") %>%
+    insert_after("trGovComm", "             ") %>%
+    insert_after("trHCP", "              ") %>%
+    insert_after("trInternet", "<b>Social influence</b>") %>%
+    insert_after("trInternet", "               ") %>%
+    insert_after("normFam", "                ") %>%
+    insert_after("normRel", "                 ") %>%
+    insert_after("normCom", "<b>Age</b> (Ref: 18-24)") %>%
+    insert_after("normCom", "                  ") %>%
+    insert_after("factor(age)2", "                   ") %>%
+    insert_after(
+      "factor(age)2",
+      "<b>Area of residence</b> <br>(Ref: Urban) "
+    ) %>%
+    insert_after("factor(age)2", "                    ") %>%
+    insert_after("factor(rural)2", "                     ")
+
+  coef_df <- coef_df[1:48, ]
+
+  # ── CI 및 sig 계산 ────────────────────────────────────
+  coef_df <- coef_df %>%
+    mutate(
+      conf_low = estimate - crit * se,
+      conf_high = estimate + crit * se,
+      estimate = ifelse(is.na(se), 100, estimate)
+    ) %>%
+    add_sig_label()
+
+  y_levels <- coef_df$Label
+  n_cats <- length(y_levels)
+  y_idx <- seq(0, n_cats - 1) + 1
+
+  dml_tmp <- dml_wide %>% filter(outcome == yVars[i])
+
+  # ── 네 Trace용 데이터프레임 ───────────────────────────
+  # Trace 1: LPM (y - 1.05)
+  coef_df1 <- coef_df %>% mutate(y_offset = y_idx - offset * 1.5)
+
+  # Trace 2: DML Lasso (y - 0.35)
+  coef_df2 <- coef_df %>%
+    mutate(
+      y_offset = y_idx - offset * 0.5 - 1,
+      estimate = ifelse(term %in% dVars_plot, estimate, 100),
+      conf_low = ifelse(term %in% dVars_plot, conf_low, NA),
+      conf_high = ifelse(term %in% dVars_plot, conf_high, NA),
+      pValue = ifelse(term %in% dVars_plot, pValue, NA)
+    ) %>%
+    inject_dml(
+      dml_tmp,
+      col_est = "lasso_estimate",
+      col_pval = "lasso_pval",
+      col_low = "lasso_ci_low",
+      col_high = "lasso_ci_high",
+      col_sig = "lasso_sig"
+    ) %>%
+    add_sig_label()
+
+  # Trace 3: DML RF (y + 0.35)
+  coef_df3 <- coef_df %>%
+    mutate(
+      y_offset = y_idx + offset * 0.5 - 1,
+      estimate = ifelse(term %in% dVars_plot, estimate, 100),
+      conf_low = ifelse(term %in% dVars_plot, conf_low, NA),
+      conf_high = ifelse(term %in% dVars_plot, conf_high, NA),
+      pValue = ifelse(term %in% dVars_plot, pValue, NA)
+    ) %>%
+    inject_dml(
+      dml_tmp,
+      col_est = "rf_estimate",
+      col_pval = "rf_pval",
+      col_low = "rf_ci_low",
+      col_high = "rf_ci_high",
+      col_sig = "rf_sig"
+    ) %>%
+    add_sig_label()
+
+  # Trace 4: DML XGBoost (y + 1.05)
+  coef_df4 <- coef_df %>%
+    mutate(
+      y_offset = y_idx + offset * 1.5 - 1,
+      estimate = ifelse(term %in% dVars_plot, estimate, 100),
+      conf_low = ifelse(term %in% dVars_plot, conf_low, NA),
+      conf_high = ifelse(term %in% dVars_plot, conf_high, NA),
+      pValue = ifelse(term %in% dVars_plot, pValue, NA)
+    ) %>%
+    inject_dml(
+      dml_tmp,
+      col_est = "xgb_estimate",
+      col_pval = "xgb_pval",
+      col_low = "xgb_ci_low",
+      col_high = "xgb_ci_high",
+      col_sig = "xgb_sig"
+    ) %>%
+    add_sig_label()
+
+  # ── 플롯 ────────────────────────────────────────────
+  p <- plot_ly() %>%
+
+    # Trace 1: LPM
+    add_trace(
+      data = coef_df1,
+      x = ~estimate,
+      y = ~y_offset,
+      type = "scatter",
+      mode = "markers",
+      name = "LPM",
+      marker = list(
+        symbol = "square",
+        size = 7,
+        color = palettes$ClrBlueRed[1],
+        line = list(color = "black", width = 0.5)
+      ),
+      error_x = list(
+        type = "data",
+        symmetric = FALSE,
+        array = ~ (conf_high - estimate),
+        arrayminus = ~ (estimate - conf_low),
+        color = "black",
+        width = 0.5
+      ),
+      customdata = ~ cbind(conf_low, conf_high)
+    ) %>%
+    add_text(
+      data = coef_df1,
+      x = ~estimate,
+      y = ~y_offset,
+      text = ~label_text,
+      textposition = "middle right",
+      textfont = noto11,
+      cliponaxis = FALSE,
+      showlegend = FALSE
+    ) %>%
+
+    # Trace 2: DML Lasso
+    add_trace(
+      data = coef_df2,
+      x = ~estimate,
+      y = ~y_offset,
+      type = "scatter",
+      mode = "markers",
+      name = "DML (Lasso)",
+      marker = list(
+        symbol = "circle",
+        size = 7,
+        color = palettes$ClrBlueRed[2],
+        line = list(color = "black", width = 0.5)
+      ),
+      error_x = list(
+        type = "data",
+        symmetric = FALSE,
+        array = ~ (conf_high - estimate),
+        arrayminus = ~ (estimate - conf_low),
+        color = "black",
+        width = 0.5
+      ),
+      customdata = ~ cbind(conf_low, conf_high)
+    ) %>%
+    add_text(
+      data = coef_df2,
+      x = ~estimate,
+      y = ~y_offset,
+      text = ~label_text,
+      textposition = "middle right",
+      textfont = noto11,
+      cliponaxis = FALSE,
+      showlegend = FALSE
+    ) %>%
+
+    # Trace 3: DML RF
+    add_trace(
+      data = coef_df3,
+      x = ~estimate,
+      y = ~y_offset,
+      type = "scatter",
+      mode = "markers",
+      name = "DML (RF)",
+      marker = list(
+        symbol = "diamond",
+        size = 7,
+        color = palettes$ClrBlueRed[3],
+        line = list(color = "black", width = 0.5)
+      ),
+      error_x = list(
+        type = "data",
+        symmetric = FALSE,
+        array = ~ (conf_high - estimate),
+        arrayminus = ~ (estimate - conf_low),
+        color = "black",
+        width = 0.5
+      ),
+      customdata = ~ cbind(conf_low, conf_high)
+    ) %>%
+    add_text(
+      data = coef_df3,
+      x = ~estimate,
+      y = ~y_offset,
+      text = ~label_text,
+      textposition = "middle right",
+      textfont = noto11,
+      cliponaxis = FALSE,
+      showlegend = FALSE
+    ) %>%
+
+    # Trace 4: DML XGBoost
+    add_trace(
+      data = coef_df4,
+      x = ~estimate,
+      y = ~y_offset,
+      type = "scatter",
+      mode = "markers",
+      name = "DML (XGBoost)",
+      marker = list(
+        symbol = "triangle-up",
+        size = 7,
+        color = palettes$ClrBlueRed[4],
+        line = list(color = "black", width = 0.5)
+      ),
+      error_x = list(
+        type = "data",
+        symmetric = FALSE,
+        array = ~ (conf_high - estimate),
+        arrayminus = ~ (estimate - conf_low),
+        color = "black",
+        width = 0.5
+      ),
+      customdata = ~ cbind(conf_low, conf_high)
+    ) %>%
+    add_text(
+      data = coef_df4,
+      x = ~estimate,
+      y = ~y_offset,
+      text = ~label_text,
+      textposition = "middle right",
+      textfont = noto11,
+      cliponaxis = FALSE,
+      showlegend = FALSE
+    ) %>%
+
+    layout(
+      yaxis = list(
+        title = list(text = "<b> </b>", font = noto18),
+        tickmode = "array",
+        tickvals = seq(0, n_cats - 1),
+        ticktext = y_levels,
+        autorange = "reversed",
+        tickfont = noto16,
+        zeroline = FALSE
+      ),
+      xaxis = list(
+        title = "<b>Probability difference</b> (95% CI)",
+        type = "linear",
+        range = c(-0.5, 0.5),
+        tickvals = c(-0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4),
+        ticktext = c(
+          "-0.4",
+          "-0.3",
+          "-0.2",
+          "-0.1",
+          "0",
+          "0.1",
+          "0.2",
+          "0.3",
+          "0.4"
+        ),
+        zeroline = TRUE,
+        zerolinecolor = "black",
+        zerolinewidth = 1
+      ),
+      shapes = list(list(
+        type = "line",
+        x0 = 0,
+        x1 = 0,
+        y0 = 0,
+        y1 = 1,
+        xref = "x",
+        yref = "paper",
+        line = list(color = "black", width = 1)
+      )),
+      showlegend = FALSE,
+      legend = list(
+        x = 1.02,
+        y = 0.5,
+        font = noto14,
+        bgcolor = "rgba(255,255,255,0.8)"
+      ),
+      margin = list(t = 20, l = 0, r = 0)
+    )
+
+  assign(paste0("coef_df", i), coef_df)
+  assign(paste0("fig", i), p)
+}
+
+# ══════════════════════════════════════════════════════════════
+# 7. Subplot 조합 및 저장
+# ══════════════════════════════════════════════════════════════
+
+annotations_list <- list(
+  list(
+    text = "A. Importance for all",
+    x = 0.09,
+    y = 1,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "center",
+    yanchor = "bottom",
+    font = noto18,
+    showarrow = FALSE
+  ),
+  list(
+    text = "B. Importance for children",
+    x = 0.29,
+    y = 1,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "center",
+    yanchor = "bottom",
+    font = noto18,
+    showarrow = FALSE
+  ),
+  list(
+    text = "C. Safety",
+    x = 0.50,
+    y = 1,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "center",
+    yanchor = "bottom",
+    font = noto18,
+    showarrow = FALSE
+  ),
+  list(
+    text = "D. Effectiveness",
+    x = 0.71,
+    y = 1,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "center",
+    yanchor = "bottom",
+    font = noto18,
+    showarrow = FALSE
+  ),
+  list(
+    text = "E. Compatibility with belief",
+    x = 0.92,
+    y = 1,
+    xref = "paper",
+    yref = "paper",
+    xanchor = "center",
+    yanchor = "bottom",
+    font = noto18,
+    showarrow = FALSE
+  )
+)
+
+fig <- plotly::subplot(
+  fig1,
+  fig2,
+  fig3,
+  fig4,
+  fig5,
+  titleX = TRUE,
+  shareY = TRUE,
+  margin = 0.005
+) %>%
+  layout(
+    annotations = annotations_list,
+    width = 2000,
+    height = 1100,
+    margin = list(t = 100)
+  )
+
+orca(fig, "outputs_politics/eSupp_dml_vci.svg")
+fig
+```
