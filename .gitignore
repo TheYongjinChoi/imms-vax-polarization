@@ -1,0 +1,11 @@
+# R session histories
+.Rhistory
+.RData
+.Ruserdata
+
+# Micro-software / IDE specific files
+.Rproj.user/
+
+# OS generated files
+.DS_Store
+Thumbs.db
