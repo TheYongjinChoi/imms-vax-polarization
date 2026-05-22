@@ -9,7 +9,8 @@ This repository contains the data analysis pipeline and replication code for the
 ### **Title**
 **More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries**
 
-### Citation: > Choi, Y., Fox, A., Larson, H. J., & de Figueiredo, A. (forthcoming). *More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries*.
+### Citation
+Choi, Y., Fox, A., Larson, H. J., & de Figueiredo, A. (forthcoming). *More Than Left and Right: How Political Polarization Shapes Caregiver Vaccine Confidence and MMR Vaccination Across 21 Countries*.
 
 ### **Authors & Affiliations**
 * **Yongjin Choi** $^1$
