@@ -27,6 +27,7 @@ This study was funded by the Gates Foundation.
 ## Study data
 
 Data were drawn from the 2025 IMMS, coordinated by the VCP at the LSHTM. While the global IMMS wave spanned 23 countries, this analysis evaluates a subset of 21 countries that explicitly captured respondents' political orientation. The final sample included 39,874 child caregivers. Caregivers were defined as adults aged 18 years or older who identified as a parent or primary guardian of a child aged 17 years or younger residing in the same household. The standardized survey instrument measured vaccine confidence, childhood vaccine uptake, behavioural and social drivers of vaccination, media and information environments, misinformation exposure, institutional trust, and sociodemographic characteristics. Data collection and protocols were reviewed and approved by the LSHTM Ethics Committee (Reference: 31474).
+
 ---
 
 ## File descriptions
