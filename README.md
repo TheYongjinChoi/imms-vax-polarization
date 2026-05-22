@@ -39,14 +39,14 @@ The core analysis is based on the multi-country dataset collected in 2025 ($N = 
 The complete analytical pipeline is structured as follows:
 
 ```text
-├── _master.qmd          # Master quarto script to organize and compile the entire analysis
-├── 01_data_prep.R       # Data cleaning, recoding, and initial variable preparation (eSupplement 2)
-├── 02_imputation.R      # Handling of missing data via multiple imputation procedures
-├── 03_descriptive.R     # Descriptive statistics (Table 1)
-├── 04_benchmark.R       # Benchmarking analysis and validation of political measures (eSupplement 5)
-├── 05_reg_vci.R         # Subnational fixed-effects linear regression models for the Vaccine Confidence Index model (Figure 2, eSupplement 7)
-├── 06_reg_mmr.R         # Logistic regression models for MMR vaccine uptake (Figure 3, eSupplement 9)
-├── 07_density.R         # Density plots and visualisations of political orientation measures (eSupplement 8)
-├── 08_dml.R             # Robustness checks using Double/Debiased Machine Learning (DML) (eSupplement 9)
+├── _master.qmd          # Master Quarto script to organize and compile the entire analysis
+│   ├── 01_data_prep.R   # Data cleaning, recoding, and initial variable preparation (eSupplement 2)
+│   ├── 02_imputation.R  # Handling of missing data via multiple imputation procedures
+│   ├── 03_descriptive.R # Descriptive statistics (Table 1)
+│   ├── 04_benchmark.R   # Benchmarking analysis and validation of political measures (eSupplement 5)
+│   ├── 05_reg_vci.R     # Subnational fixed-effects linear regression models for VCI (Figure 2, eSupplement 7)
+│   ├── 06_reg_mmr.R     # Logistic regression models for MMR vaccine uptake (Figure 3, eSupplement 9)
+│   ├── 07_density.R     # Density plots and visualisations of political orientation measures (eSupplement 8)
+│   └── 08_dml.R         # Robustness checks using Double/Debiased Machine Learning (DML) (eSupplement 9)
 ├── initial.R            # Global configurations and package dependencies
 └── vaxAgeReq_new.csv    # External reference dataset on country-specific vaccine age requirements
